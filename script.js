@@ -1,120 +1,106 @@
+
 const rovers = [
- { id: "R-01", zone: "Library", status: "Online", battery: 92, temperature: 32, sonar:
-120, speed: 1.2, distance: 2.4 },
- { id: "R-02", zone: "Admin Block", status: "Online", battery: 78, temperature: 35, sonar:
-95, speed: 0.9, distance: 1.8 },
- { id: "R-03", zone: "R&D Block", status: "Online", battery: 65, temperature: 38, sonar:
-140, speed: 1.5, distance: 3.1 },
- { id: "R-04", zone: "Hostel Gate", status: "Online", battery: 84, temperature: 33, sonar:
-110, speed: 1.1, distance: 2.0 },
- { id: "R-05", zone: "Food Court", status: "Online", battery: 98, temperature: 41, sonar:
-75, speed: 0.7, distance: 1.5 },
- { id: "R-06", zone: "Sports Arena", status: "Online", battery: 89, temperature: 31,
-sonar: 160, speed: 1.3, distance: 2.8 }
+    { id: "R-01", zone: "Library", status: "Online", battery: 92, temperature: 32, sonar: 120, speed: 1.2, distance: 2.4 },
+    { id: "R-02", zone: "Admin Block", status: "Offline", battery: 78, temperature: 35, sonar: 95, speed: 0.9, distance: 1.8 },
+    { id: "R-03", zone: "R&D Block", status: "Online", battery: 65, temperature: 38, sonar: 140, speed: 1.5, distance: 3.1 },
+    { id: "R-04", zone: "Hostel Gate", status: "Online", battery: 84, temperature: 33, sonar: 110, speed: 1.1, distance: 2.0 },
+    { id: "R-05", zone: "Food Court", status: "Online", battery: 98, temperature: 41, sonar: 75, speed: 0.7, distance: 1.5 },
+    { id: "R-06", zone: "Sports Arena", status: "Online", battery: 89, temperature: 31, sonar: 160, speed: 1.3, distance: 2.8 }
 ];
-//Stores the currently selected rover
-//initially R-01 will select
+
+// Stores the currently selected rover
 let selectedRover = rovers[0];
 
-
-// Stores historical sensor readings for the selected rover.
-// These readings are used to draw the telemetry chart.
-let historyData = "";
-
-
 // Displays all rover information inside the fleet table.
-// Also supports searching and selecting individual rovers.
-function renderFleet(){
+function renderFleet() {
 
-    // Finds the table body where rover information is displayed.
-   const body = document.getElementById("fleet-body");
+    const body = document.getElementById("fleet-body");
+    const searchInput = document.getElementById("rover-search");
 
-   // Gets the search text and converts it to lowercase.
+    if (!body || !searchInput) return;
 
-   const search = document.getElementById("rover-search").value.toLowerCase();
-
-   // Stops execution if the table body does not exist.
-
-    if(!body) return;
-
-    // Clears the previous table contents.
+    const search = searchInput.value.toLowerCase();
 
     body.innerHTML = "";
 
-    // Filters rovers using their ID or zone name.
- // Only matching rover
+    rovers.filter(rover =>
+        rover.id.toLowerCase().includes(search) ||
+        rover.zone.toLowerCase().includes(search)
+    ).forEach(rover => {
 
- rovers.filter(rover =>
-    rover.id.toLowerCase().includes(search) || rover.zone.toLowerCase().includes(search)
- ).forEach( rover =>{
+        const row = document.createElement("tr");
 
-    // Creates a new table row for each rover.
+        if (rover.id === selectedRover.id) {
+            row.classList.add("selected-row");
+        }
 
-    const row = document.createElement("tr");
+        row.innerHTML = `
+            <td>${rover.id}</td>
+            <td>${rover.zone}</td>
+            <td>${rover.status}</td>
+            <td>${rover.battery.toFixed(0)}%</td>
+            <td>${rover.temperature.toFixed(1)} °C</td>
+            <td>${rover.sonar.toFixed(0)} m</td>
+            <td>${rover.speed.toFixed(1)} m/s</td>
+        `;
 
-    if(rover.id === selectedRover.id){
-        row.classList.add("selected-rover");
-    }
+        // Selects a rover when clicked
+        row.addEventListener("click", () => {
+            selectedRover = rover;
+            renderFleet();
+        });
 
-    row.innerHTML = `
-         <td>${rover.id}</td>
-         <td>${rover.zone}</td>
-         <td>${rover.status}</td>
-         <td>${rover.battery.toFixed(0)} % </td>
-         <td>${rover.temperature.toFixed(1)} 0C </td>
-         <td>${rover.sonar.toFixed(0)} m </td>
-         <td>${rover.speed.toFixed(1)} m/s </td>
-    `;
-
-  // Adds a click event to each rover row.
- // When clicked, that rover becomes the selected rover.
- row.addEventListener("click", ()=> {
-
-
-    // Updates the selected rover.
-  selectedRover = rover;
-
-  // Refreshes the fleet table to highlight the selection.
-
-  renderFleet();
-
-
- });
- // Adds the completed row to the fleet table.
-body.appendChild(row);
-
-
- });
+        body.appendChild(row);
+    });
 }
 
-function updateDashboard(){
-    
-    const online = rovers.filters(rover=>rover.status === "Online").length;
+// Updates dashboard statistics
+function updateDashboard() {
 
-    const avergageBattery = rovers.reduce((sum,rover) => sum.rover.battery,0)/rovers.length;
+    const online = rovers.filter(
+        rover => rover.status === "Online"
+    ).length;
 
-    const distance = rovers.reduce((sum,rover) => sum + rover.distance,0);
+    const averageBattery = rovers.reduce(
+        (sum, rover) => sum + rover.battery, 0
+    ) / rovers.length;
 
-   document.getElementById("online-count").textcontent = `${online}/${rovers.length}`;
+    const distance = rovers.reduce(
+        (sum, rover) => sum + rover.distance, 0
+    );
 
-   document.getElementById("average-battery").textcontent = avergageBattery.toFixed(0) + "%";
+    document.getElementById("online-count").textContent =
+        `${online}/${rovers.length}`;
 
-   document.getElementById("distance").textContent = distance.toFixed(1) + "km";
+    document.getElementById("average-battery").textContent =
+        averageBattery.toFixed(0) + "%";
 
-   renderFleet();
+    document.getElementById("distance").textContent =
+        distance.toFixed(1) + " km";
+
+    renderFleet();
 }
 
-document.getElementById("rover-search").addEventListener("input",renderFleet);
+// Search functionality
+const searchInput = document.getElementById("rover-search");
 
-window.addEventListener("load",updateDashboard)
+if (searchInput) {
+    searchInput.addEventListener("input", renderFleet);
+}
 
+// Updates clock
+function updateClock() {
 
-
-function updateClock(){
     const clock = document.getElementById("clock");
 
-    if(clock) clock.textContent = new Date().toLocaleTimeString();
-
+    if (clock) {
+        clock.textContent = new Date().toLocaleTimeString();
+    }
 }
-updateClock();
-setInterval(updateClock,1000);
+
+// Runs after page loads
+window.addEventListener("load", () => {
+    updateDashboard();
+    updateClock();
+    setInterval(updateClock, 1000);
+});
